@@ -8,7 +8,10 @@ const writers = ['Admin', 'Editor', 'Author', 'Contributor'];
 
 router.get('/', c.getPublished);
 router.get('/mine', protect, authorize(...writers), c.getMyPosts);
+router.get('/bookmarks/mine', protect, c.getMyBookmarks);
 router.get('/manage/all', protect, authorize('Admin', 'Editor'), c.getAllForManagement);
+router.post('/:id/like', protect, c.toggleLike);
+router.post('/:id/bookmark', protect, c.toggleBookmark);
 router.get('/:id', optionalAuth, c.getPost);
 
 router.post('/', protect, authorize(...writers), upload.single('image'), c.createPost);
