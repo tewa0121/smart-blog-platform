@@ -8,18 +8,40 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const expire = () => setUser(null);
+    const refresh = () => {
+      if (!localStorage.getItem('token')) return;
+      api.get('/auth/me').then((response) => setUser(response.data)).catch((error) => {
+        if ([401, 403].includes(error.response?.status)) {
+          localStorage.removeItem('token');
+          setUser(null);
+        }
+      });
+    };
+    window.addEventListener('auth:unauthorized', expire);
+    window.addEventListener('auth:refresh', refresh);
+    window.addEventListener('focus', refresh);
     const token = localStorage.getItem('token');
-    if (!token) return setLoading(false);
+    if (!token) {
+      setLoading(false);
+      return () => { window.removeEventListener('auth:unauthorized', expire); window.removeEventListener('auth:refresh', refresh); window.removeEventListener('focus', refresh); };
+    }
     api.get('/auth/me')
-      .then((res) => setUser(res.data))
-      .catch(() => localStorage.removeItem('token'))
+      .then((response) => setUser(response.data))
+      .catch((error) => {
+        if ([401, 403].includes(error.response?.status)) {
+          localStorage.removeItem('token');
+          setUser(null);
+        }
+      })
       .finally(() => setLoading(false));
+    return () => { window.removeEventListener('auth:unauthorized', expire); window.removeEventListener('auth:refresh', refresh); window.removeEventListener('focus', refresh); };
   }, []);
 
-  const saveSession = ({ token, user }) => {
+  const saveSession = ({ token, user: nextUser }) => {
     localStorage.setItem('token', token);
-    setUser(user);
-    return user;
+    setUser(nextUser);
+    return nextUser;
   };
 
   const login = async (identifier, password) =>
