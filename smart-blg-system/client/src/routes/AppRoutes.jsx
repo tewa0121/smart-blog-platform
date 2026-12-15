@@ -12,6 +12,8 @@ import Register from '../pages/auth/Register';
 import Home from '../pages/public/Home';
 import PostDetails from '../pages/public/PostDetails';
 import NotFound from '../pages/public/NotFound';
+import AuthorProfile from '../pages/public/AuthorProfile';
+import CategoryPosts from '../pages/public/CategoryPosts';
 
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import ManageUsers from '../pages/admin/ManageUsers';
@@ -30,6 +32,9 @@ import SubscriberDashboard from '../pages/subscriber/SubscriberDashboard';
 import Profile from '../pages/subscriber/Profile';
 import MyComments from '../pages/subscriber/MyComments';
 import Notifications from '../pages/subscriber/Notifications';
+import Bookmarks from '../pages/subscriber/Bookmarks';
+import BecomeAuthor from '../pages/subscriber/BecomeAuthor';
+import AuthorApplications from '../pages/admin/AuthorApplications';
 
 function DashboardHome() {
   const { user } = useAuth();
@@ -62,6 +67,8 @@ export default function AppRoutes() {
       <Route element={<PublicLayout />}>
         <Route path="/home" element={<Home />} />
         <Route path="/posts/:id" element={<PostDetails />} />
+        <Route path="/authors/:username" element={<AuthorProfile />} />
+        <Route path="/categories/:id" element={<CategoryPosts />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
@@ -71,6 +78,10 @@ export default function AppRoutes() {
           <Route path="/dashboard/profile" element={<Profile />} />
           <Route path="/dashboard/notifications" element={<Notifications />} />
           <Route path="/dashboard/my-comments" element={<MyComments />} />
+          <Route path="/dashboard/bookmarks" element={<Bookmarks />} />
+          <Route element={<ProtectedRoute roles={['Subscriber']} />}>
+            <Route path="/dashboard/become-author" element={<BecomeAuthor />} />
+          </Route>
 
           {/* Admin only */}
           <Route element={<ProtectedRoute roles={['Admin']} />}>
@@ -78,6 +89,7 @@ export default function AppRoutes() {
             <Route path="/dashboard/roles" element={<ManageRoles />} />
             <Route path="/dashboard/reports" element={<Reports />} />
             <Route path="/dashboard/settings" element={<Settings />} />
+            <Route path="/dashboard/author-applications" element={<AuthorApplications />} />
           </Route>
 
           {/* Admin + Editor */}
