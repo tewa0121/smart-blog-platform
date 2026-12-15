@@ -4,24 +4,24 @@ require('dotenv').config();
 
 const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME } = process.env;
 
-// Common SSL configuration required by Aiven
-const sslConfig = {
-  ssl: {
-    rejectUnauthorized: false, // Set to true if you want strict certificate validation
-  },
-};
+// Enable TLS explicitly for managed providers; verify certificates by default.
+const sslConfig = String(process.env.DB_SSL || 'false').toLowerCase() === 'true'
+  ? { ssl: { rejectUnauthorized: String(process.env.DB_SSL_REJECT_UNAUTHORIZED || 'true').toLowerCase() !== 'false' } }
+  : {};
 
 // Pool used by all controllers
 const pool = mysql.createPool({
   host: DB_HOST,
-  port: Number(DB_PORT),
+  port: Number(DB_PORT || 3306),
   user: DB_USER,
   password: DB_PASSWORD,
   database: DB_NAME,
   waitForConnections: true,
-  connectionLimit: 10,
+  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
+  connectTimeout: 10000,
   charset: 'utf8mb4',
-  ...sslConfig, // Added SSL support for Aiven
+  timezone: 'Z',
+  ...sslConfig, // Enable TLS only when DB_SSL=true
 });
 
 const tables = [
@@ -59,6 +59,7 @@ const tables = [
     reviewer_note VARCHAR(500),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    published_at TIMESTAMP NULL DEFAULT NULL,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (category_id) REFERENCES categories(category_id) ON DELETE SET NULL
   )`,
@@ -86,7 +87,46 @@ const tables = [
     setting_key VARCHAR(60) PRIMARY KEY,
     setting_value VARCHAR(255) NOT NULL
   )`,
+
+  `CREATE TABLE IF NOT EXISTS post_likes (
+    post_id INT NOT NULL,
+    user_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (post_id, user_id),
+    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+  )`,
+
+  `CREATE TABLE IF NOT EXISTS bookmarks (
+    post_id INT NOT NULL,
+    user_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (post_id, user_id),
+    FOREIGN KEY (post_id) REFERENCES posts(post_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+  )`,
+
+  `CREATE TABLE IF NOT EXISTS author_applications (
+    application_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    message VARCHAR(1000) NOT NULL,
+    status ENUM('Pending','Approved','Rejected') DEFAULT 'Pending',
+    reviewer_note VARCHAR(500),
+    reviewed_by INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (reviewed_by) REFERENCES users(user_id) ON DELETE SET NULL
+  )`,
 ];
+
+async function ensureIndex(table, index, columns) {
+  const [[row]] = await pool.query(
+    'SELECT COUNT(*) AS total FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = ? AND index_name = ?',
+    [table, index]
+  );
+  if (Number(row.total) === 0) await pool.query(`ALTER TABLE ${table} ADD INDEX ${index} (${columns})`);
+}
 
 const roles = [
   ['Admin', 'Full control of the whole system'],
@@ -99,25 +139,40 @@ const roles = [
 const categories = ['Education', 'Technology', 'Health', 'News', 'Business'];
 
 async function initDB() {
-  // 1. Try to create the database if it does not exist (Optional on managed clouds like Aiven)
+  // 1. Create the database when permissions allow; managed providers may pre-create it.
+  let bootstrapConnection;
   try {
-    const conn = await mysql.createConnection({
+    if (!/^[A-Za-z0-9_]+$/.test(DB_NAME || '')) {
+      throw new Error('DB_NAME may contain only letters, numbers and underscores.');
+    }
+    bootstrapConnection = await mysql.createConnection({
       host: DB_HOST,
-      port: Number(DB_PORT),
+      port: Number(DB_PORT || 3306),
       user: DB_USER,
       password: DB_PASSWORD,
       ...sslConfig,
     });
-    await conn.query(
-      `CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    await bootstrapConnection.query(
+      'CREATE DATABASE IF NOT EXISTS `' + DB_NAME + '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
     );
-    await conn.end();
   } catch (err) {
-    console.log('Note: Skipped database creation (managed cloud databases like Aiven usually require pre-existing databases). Using existing database.');
+    console.log('Note: Database creation was skipped; attempting to use the configured database.');
+  } finally {
+    if (bootstrapConnection) await bootstrapConnection.end().catch(() => {});
   }
 
   // 2. Create all tables
   for (const sql of tables) await pool.query(sql);
+
+  // Forward-only compatibility migration for existing installations.
+  const [postColumns] = await pool.query("SHOW COLUMNS FROM posts LIKE 'published_at'");
+  if (!postColumns.length) await pool.query('ALTER TABLE posts ADD COLUMN published_at TIMESTAMP NULL DEFAULT NULL AFTER updated_at');
+  await pool.query("UPDATE posts SET published_at = COALESCE(published_at, updated_at) WHERE status = 'Published'");
+  await ensureIndex('posts', 'idx_posts_publication', 'status, published_at, post_id');
+  await ensureIndex('posts', 'idx_posts_author_updated', 'user_id, updated_at');
+  await ensureIndex('comments', 'idx_comments_post_created', 'post_id, created_at');
+  await ensureIndex('notifications', 'idx_notifications_user_unread', 'user_id, is_read, created_at');
+  await ensureIndex('bookmarks', 'idx_bookmarks_user_created', 'user_id, created_at');
 
   // 3. Seed roles
   for (const [name, desc] of roles) {
@@ -137,21 +192,24 @@ async function initDB() {
     "INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('comments_enabled', 'true')"
   );
   
-  // 5. Seed default admin
+  // 5. Seed default admin. Credentials are mandatory for a predictable first install.
+  if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD || !process.env.ADMIN_NAME) {
+    throw new Error('ADMIN_NAME, ADMIN_USERNAME, ADMIN_EMAIL and ADMIN_PASSWORD must be configured.');
+  }
   const [existing] = await pool.query('SELECT user_id FROM users WHERE email = ?', [
-    process.env.ADMIN_EMAIL,
+    process.env.ADMIN_EMAIL.trim().toLowerCase(),
   ]);
   if (existing.length === 0) {
     const [[adminRole]] = await pool.query(
       "SELECT role_id FROM roles WHERE role_name = 'Admin'"
     );
-    const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
+    const hash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 12);
     await pool.query(
       'INSERT INTO users (full_name, username, email, password, role_id) VALUES (?,?,?,?,?)',
       [
         process.env.ADMIN_NAME,
         process.env.ADMIN_USERNAME,
-        process.env.ADMIN_EMAIL,
+        process.env.ADMIN_EMAIL.trim().toLowerCase(),
         hash,
         adminRole.role_id,
       ]
