@@ -1,4 +1,4 @@
-export const imgUrl = (path) => (path ? `${import.meta.env.VITE_API_URL}${path}` : null);
+export const imgUrl = (path) => (path ? `${(import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '')}${path}` : null);
 
 export const formatDate = (d) =>
   new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
