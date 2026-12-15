@@ -12,7 +12,7 @@ exports.getCategories = asyncHandler(async (req, res) => {
 
 exports.createCategory = asyncHandler(async (req, res) => {
   const name = (req.body.category_name || '').trim();
-  if (!name) return res.status(400).json({ message: 'Category name is required' });
+  if (!name || name.length > 80) return res.status(400).json({ message: 'Category name must be 1–80 characters.' });
   const [dup] = await pool.query('SELECT category_id FROM categories WHERE category_name = ?', [name]);
   if (dup.length) return res.status(409).json({ message: 'Category already exists' });
   const [r] = await pool.query('INSERT INTO categories (category_name) VALUES (?)', [name]);
@@ -20,14 +20,15 @@ exports.createCategory = asyncHandler(async (req, res) => {
 });
 
 exports.updateCategory = asyncHandler(async (req, res) => {
-  await pool.query('UPDATE categories SET category_name = ? WHERE category_id = ?', [
-    req.body.category_name,
-    req.params.id,
-  ]);
-  res.json({ message: 'Category updated' });
+  const name = String(req.body.category_name || '').trim();
+  if (!name || name.length > 80) return res.status(400).json({ message: 'Category name must be 1–80 characters.' });
+  const [result] = await pool.query('UPDATE categories SET category_name = ? WHERE category_id = ?', [name, req.params.id]);
+  if (!result.affectedRows) return res.status(404).json({ message: 'Category not found.' });
+  res.json({ message: 'Category updated.' });
 });
 
 exports.deleteCategory = asyncHandler(async (req, res) => {
-  await pool.query('DELETE FROM categories WHERE category_id = ?', [req.params.id]);
-  res.json({ message: 'Category deleted' });
+  const [result] = await pool.query('DELETE FROM categories WHERE category_id = ?', [req.params.id]);
+  if (!result.affectedRows) return res.status(404).json({ message: 'Category not found.' });
+  res.json({ message: 'Category deleted.' });
 });
