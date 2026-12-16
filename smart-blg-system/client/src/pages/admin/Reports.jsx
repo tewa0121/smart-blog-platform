@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import StatCard from '../../components/common/StatCard';
 import Loader from '../../components/common/Loader';
+import ErrorNotice from '../../components/common/ErrorNotice';
 
 function Bars({ title, rows, label }) {
   const max = Math.max(1, ...rows.map((r) => r.count));
@@ -24,23 +25,26 @@ function Bars({ title, rows, label }) {
 
 export default function Reports() {
   const [r, setR] = useState(null);
-  useEffect(() => { api.get('/reports').then((res) => setR(res.data)); }, []);
-  if (!r) return <Loader />;
+  const [error, setError] = useState('');
+  const load = () => { setError(''); api.get('/reports').then((res) => setR(res.data)).catch((e) => setError(e?.response?.data?.message || 'Could not load reports.')); };
+  useEffect(() => { load(); }, []);
+  if (!r && !error) return <Loader />;
 
   return (
     <div className="space-y-6">
+      <ErrorNotice message={error} onRetry={load} />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">System Report</h1>
         <button onClick={() => window.print()} className="btn-outline">🖨️ Print</button>
       </div>
 
       <div className="grid grid-cols-3 gap-4">
-        <StatCard label="Total users" value={r.totals.users} />
-        <StatCard label="Total posts" value={r.totals.posts} color="text-green-600" />
-        <StatCard label="Total comments" value={r.totals.comments} color="text-blue-600" />
+        <StatCard label="Total users" value={r?.totals.users ?? '—'} />
+        <StatCard label="Total posts" value={r?.totals.posts ?? '—'} color="text-green-600" />
+        <StatCard label="Total comments" value={r?.totals.comments ?? '—'} color="text-blue-600" />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {r && <div className="grid gap-4 md:grid-cols-2">
         <Bars title="Users by role" rows={r.usersByRole} label="role_name" />
         <Bars title="Posts by status" rows={r.postsByStatus} label="status" />
         <Bars title="Posts by category" rows={r.postsByCategory} label="category_name" />
@@ -55,7 +59,7 @@ export default function Reports() {
             ))}
           </ol>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

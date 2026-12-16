@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ThemeToggle from '../../components/common/ThemeToggle';
+import api from '../../api/axios';
+import PostCard from '../../components/posts/PostCard';
 
 const features = [
   ['✍️', 'Write and publish', 'Create posts with images and categories, and save drafts before publishing.'],
@@ -7,7 +10,7 @@ const features = [
   ['🛡️', 'Role-based access', 'Admin, Editor, Author, Contributor and Subscriber each get their own dashboard.'],
   ['💬', 'Comments', 'Readers join the discussion on every published post.'],
   ['🔔', 'Notifications', 'Get notified about reviews, approvals, new posts and comments.'],
-  ['🤖', 'AI assistance', 'Grammar check, summaries, keywords and title suggestions while you write.'],
+  ['✍️', 'Writing assistant', 'Rule-based spelling and punctuation checks, summaries, keywords and title ideas while you write.'],
 ];
 
 const steps = [
@@ -19,6 +22,11 @@ const steps = [
 ];
 
 export default function Landing() {
+  const [latest, setLatest] = useState([]);
+  useEffect(() => {
+    api.get('/posts', { params: { limit: 3 } }).then((response) => setLatest(response.data.posts)).catch(() => {});
+  }, []);
+
   return (
     <div className="min-h-screen bg-white text-gray-800 dark:bg-slate-900 dark:text-slate-100">
       {/* Top bar */}
@@ -55,6 +63,17 @@ export default function Landing() {
           </p>
         </div>
       </section>
+
+      {/* Latest published articles make the public homepage useful to readers */}
+      {latest.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 py-14">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+            <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Fresh from the community</p><h2 className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">Latest stories</h2></div>
+            <Link to="/home" className="text-sm font-semibold text-indigo-600 hover:underline">Explore all articles →</Link>
+          </div>
+          <div className="grid gap-6 md:grid-cols-3">{latest.map((post) => <PostCard key={post.post_id} post={post} />)}</div>
+        </section>
+      )}
 
       {/* Features */}
       <section className="mx-auto max-w-6xl px-4 py-16">
@@ -97,7 +116,7 @@ export default function Landing() {
       </section>
 
       <footer className="border-t py-6 text-center text-sm text-gray-500 dark:border-slate-700 dark:text-slate-400">
-        © {new Date().getFullYear()} Smart Blog System. University Project.
+        © {new Date().getFullYear()} Smart Blog. Ideas worth sharing.
       </footer>
     </div>
   );

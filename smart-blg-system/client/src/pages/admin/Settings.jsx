@@ -8,10 +8,10 @@ export default function Settings() {
   const [error, setError] = useState('');
   const [commentsOn, setCommentsOn] = useState(true);
 
-  const load = useCallback(() => api.get('/categories').then((r) => setCats(r.data)), []);
+  const load = useCallback(() => api.get('/categories').then((r) => setCats(r.data)).catch((e) => setError(errMsg(e))), []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    api.get('/settings').then((r) => setCommentsOn(r.data.comments_enabled));
+    api.get('/settings').then((r) => setCommentsOn(r.data.comments_enabled)).catch((e) => setError(errMsg(e)));
   }, []);
 
   const run = async (fn) => {

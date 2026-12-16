@@ -30,7 +30,7 @@ export default function Register() {
       <input className="input" placeholder="Full name" value={form.full_name} onChange={set('full_name')} required />
       <input className="input" placeholder="Username" value={form.username} onChange={set('username')} required />
       <input className="input" type="email" placeholder="Email" value={form.email} onChange={set('email')} required />
-      <input className="input" type="password" placeholder="Password (min 6)" value={form.password} onChange={set('password')} required />
+      <input className="input" type="password" minLength={10} autoComplete="new-password" placeholder="Password (min 10)" value={form.password} onChange={set('password')} required />
       <button className="btn-primary w-full">Get Started</button>
       <p className="text-center text-sm text-gray-600">
         Already have an account? <Link to="/login" className="text-indigo-600 hover:underline">Login</Link>

@@ -3,6 +3,7 @@ import api from '../../api/axios';
 import useAuth from '../../hooks/useAuth';
 import Loader from '../../components/common/Loader';
 import { errMsg, formatDate } from '../../utils/helpers';
+import ErrorNotice from '../../components/common/ErrorNotice';
 
 const empty = { full_name: '', username: '', email: '', password: '', role_id: '' };
 
@@ -15,9 +16,10 @@ export default function ManageUsers() {
   const [show, setShow] = useState(false);
   const [form, setForm] = useState(empty);
   const [msg, setMsg] = useState({ type: '', text: '' });
+  const [loadError, setLoadError] = useState('');
 
   const load = useCallback(
-    () => api.get('/users', { params: { search } }).then((r) => setUsers(r.data)).finally(() => setLoading(false)),
+    () => { setLoadError(''); return api.get('/users', { params: { search } }).then((r) => setUsers(r.data)).catch((e) => setLoadError(errMsg(e))).finally(() => setLoading(false)); },
     [search]
   );
   useEffect(() => { load(); }, [load]);
@@ -25,7 +27,7 @@ export default function ManageUsers() {
     api.get('/roles').then((r) => {
       setRoles(r.data);
       setForm((f) => ({ ...f, role_id: r.data.find((x) => x.role_name === 'Subscriber')?.role_id || '' }));
-    });
+    }).catch((e) => setMsg({ type: 'err', text: errMsg(e) }));
   }, []);
 
   const run = async (fn, okText) => {
@@ -58,6 +60,7 @@ export default function ManageUsers() {
         </div>
       </div>
 
+      <ErrorNotice message={loadError} onRetry={load} />
       {msg.text && (
         <p className={`mb-4 rounded p-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{msg.text}</p>
       )}
@@ -67,7 +70,7 @@ export default function ManageUsers() {
           <input className="input" placeholder="Full name" value={form.full_name} onChange={set('full_name')} required />
           <input className="input" placeholder="Username" value={form.username} onChange={set('username')} required />
           <input className="input" type="email" placeholder="Email" value={form.email} onChange={set('email')} required />
-          <input className="input" type="password" placeholder="Password" value={form.password} onChange={set('password')} required />
+          <input className="input" type="password" minLength={10} autoComplete="new-password" placeholder="Password (min 10)" value={form.password} onChange={set('password')} required />
           <select className="input" value={form.role_id} onChange={set('role_id')}>
             {roles.map((r) => <option key={r.role_id} value={r.role_id}>{r.role_name}</option>)}
           </select>
