@@ -4,6 +4,7 @@ import { errMsg, formatDate } from '../../utils/helpers';
 import useAuth from '../../hooks/useAuth';
 
 export default function BecomeAuthor() {
+  const { setUser } = useAuth();
   const [message, setMessage] = useState('');
   const [applications, setApplications] = useState([]);
   const [busy, setBusy] = useState(false);
