@@ -1,170 +1,160 @@
-# Smart Blog System
+# Smart Blog Platform
 
-A full-stack, role-based blog platform built as a university project.
-Users write posts, editors review and publish them, and readers comment.
+A full-stack editorial publishing platform with role-based dashboards, a moderated writing workflow, reader engagement, author applications, and a lightweight writing assistant.
 
-Repository: https://github.com/tewa0121/smart-blog-platform
+## Technology
 
-## Tech Stack
+- **Frontend:** React, Vite, Tailwind CSS, React Router, Axios
+- **Backend:** Node.js, Express, JWT, bcryptjs, Multer
+- **Database:** MySQL 8+
+- **Testing:** Node.js built-in test runner
 
-| Layer | Technology |
-|---|---|
-| Frontend | React.js (Vite), Tailwind CSS, React Router, Axios |
-| Backend | Node.js, Express.js, JWT, bcryptjs, multer |
-| Database | MySQL (MAMP, port 8889) |
+## Current capabilities
 
-All database tables are created automatically by `server/config/db.js`. You do not need to create anything in phpMyAdmin.
-
-## Features
-
-- Registration, login and logout (JWT authentication)
 - Five roles: Admin, Editor, Author, Contributor, Subscriber
-- A separate dashboard and menu for each role
-- Post workflow: Draft, Pending, Approved or Rejected, Published
-- Create, edit and delete posts, with image upload
-- Categories, search and pagination
-- Comments, with an Admin switch to allow or block new comments
-- Notifications (new post to review, approved, rejected, published, new comment)
-- Admin reports (users, posts, categories, top posts)
-- AI assistance: grammar check, summary, keywords, title and category suggestions
+- Editorial statuses: Draft, Pending, Approved, Rejected, Published
+- Role-checked post creation, editing, moderation and publishing
+- Markdown writing and safe formatted article rendering (raw HTML is not rendered)
+- Public article feed, search, category filters, pagination and related articles
+- Public author profile pages
+- Reader likes and bookmarks, with a saved-articles page
+- Comments and administrator-controlled comment availability
+- Notifications for review, moderation, publishing and comments
+- Subscriber applications to become Authors, with Admin review
+- Admin dashboards, user/role management and reports
+- Dark mode, responsive navigation, article metadata and favicon
+- Rule-based writing checks, summaries, keywords, title suggestions and category suggestions
 
-## Roles and Permissions
+## Important scope notes
 
-| Action | Admin | Editor | Author | Contributor | Subscriber |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Read posts | Yes | Yes | Yes | Yes | Yes |
-| Write posts | Yes | Yes | Yes | Yes | No |
-| Publish directly | Yes | Yes | Yes | No | No |
-| Edit others' posts | Yes | Yes | No | No | No |
-| Approve, reject, publish | Yes | Yes | No | No | No |
-| Manage users and roles | Yes | No | No | No | No |
-| System settings | Yes | No | No | No | No |
+The writing assistant is **rule-based**, not a generative AI model. It uses a small English spelling dictionary and general punctuation/structure checks. It is not a substitute for professional editing and does not provide full Amharic grammar analysis.
 
-## Project Structure
+Uploads are validated using file signatures and stored on the server's local disk. For horizontally scaled or ephemeral cloud deployments, configure durable object storage (for example, S3-compatible storage) before production use.
 
-```
-smart-blg-system/
-├── client/   React + Tailwind frontend
-│   └── src/ (api, components, context, hooks, layouts, pages, routes, utils)
-└── server/   Node + Express backend
-    ├── config/db.js      Creates the database, tables and seed data
-    ├── controllers/
-    ├── middleware/       auth (JWT), role (RBAC), upload, error
-    ├── routes/
-    └── uploads/          Uploaded images
-```
+The login/register rate limiter is process-local. Use a shared Redis-backed limiter when running multiple server instances. Article metadata is updated client-side; reliable social-preview metadata for crawlers that do not execute JavaScript requires server-side rendering or prerendering.
+
+This repository does not include an SMTP provider, so email verification and password-reset email delivery are not implemented. Production deployment also requires a tested database backup/restore process, HTTPS, monitoring, and environment-specific deployment configuration.
 
 ## Requirements
 
-- Node.js 18 or newer
-- MAMP (MySQL running on port **8889**, user `root`, password `root`)
+- Node.js **20.19+** or **22.12+**
+- MySQL 8+ (MAMP is supported)
+- npm
 
-## Installation and Running
+## Setup
 
-1. Start **MAMP** and click **Start Servers**.
+### 1. Database and server
 
-2. Backend:
+Start MySQL. Copy `server/.env.example` to `server/.env` and update the values.
 
 ```bash
-cd server
-npm install
+cd smart-blg-system/server
+cp .env.example .env
+npm ci
+npm run dev
 ```
 
-Create `server/.env` (copy from `.env.example`):
+For MAMP, the sample defaults use `127.0.0.1:8889`, `root` / `root`. Change these to match your local MySQL configuration.
+
+For a managed database such as Aiven, set `DB_SSL=true`. Certificate verification is enabled by default; only disable it if your provider explicitly requires that and you understand the security trade-off.
+
+The server creates the required tables and seed records at startup. Existing installations receive a forward-only `published_at` column migration. Always back up your database before deploying schema changes.
+
+### 2. Frontend
+
+In a second terminal:
+
+```bash
+cd smart-blg-system/client
+cp .env.example .env
+npm ci
+npm run dev
+```
+
+The default frontend URL is `http://localhost:5173`; the API default is `http://localhost:5000`.
+
+Set `CORS_ORIGINS` in `server/.env` to a comma-separated list of exact frontend origins. Do not use `*` in production.
+
+### 3. Initial administrator
+
+The first server startup creates the administrator configured in `server/.env`:
 
 ```env
-PORT=5000
-DB_HOST=127.0.0.1
-DB_PORT=8889
-DB_USER=root
-DB_PASSWORD=root
-DB_NAME=smart_blog_system
-JWT_SECRET=change_this_to_a_long_random_string
-JWT_EXPIRES_IN=7d
 ADMIN_NAME=System Admin
 ADMIN_USERNAME=admin
 ADMIN_EMAIL=admin@smartblog.com
-ADMIN_PASSWORD=Admin@123
+ADMIN_PASSWORD=use-a-unique-strong-password
 ```
+
+Choose a unique password. Do not deploy with example credentials. Public registration creates Subscriber accounts only.
+
+## Environment variables
+
+See `server/.env.example` and `client/.env.example`. At minimum configure:
+
+- `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+- `JWT_SECRET` (at least 32 characters)
+- `ADMIN_NAME`, `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+- `CORS_ORIGINS`
+- `VITE_API_URL`
+
+## Tests and build checks
+
+Backend unit tests:
 
 ```bash
-npm run dev
+cd smart-blg-system/server
+npm test
 ```
 
-Expected output:
-
-```
-Database "smart_blog_system" and all tables are ready
-Server running on http://localhost:5000
-```
-
-3. Frontend (in a second terminal):
+Frontend production build:
 
 ```bash
-cd client
-npm install
-npm run dev
+cd smart-blg-system/client
+npm run build
 ```
 
-Create `client/.env`:
+The backend tests cover shared validation helpers. They do not replace integration tests against a real MySQL database or end-to-end browser tests.
 
-```env
-VITE_API_URL=http://localhost:5000
+## Editorial workflow
+
+1. Authors can save drafts, submit for review, or publish directly.
+2. Contributors can save drafts and submit for review, but cannot publish directly.
+3. Editors/Admins can approve, reject with a reason, or publish submitted posts.
+4. The author receives an in-app notification when a review decision is made.
+5. A first publication sets `published_at`; public feeds sort by publication time rather than original draft creation time.
+6. A post that is already published cannot be published again through the review action, preventing duplicate publication notifications.
+
+## Project structure
+
+```text
+smart-blg-system/
+├── client/
+│   ├── public/
+│   └── src/
+│       ├── api/ components/ context/ hooks/
+│       ├── layouts/ pages/ routes/ utils/
+│       └── main.jsx
+└── server/
+    ├── config/
+    ├── controllers/
+    ├── middleware/
+    ├── routes/
+    ├── tests/
+    ├── utils/
+    └── uploads/
 ```
 
-4. Open **http://localhost:5173**
+## Operational checklist before public production use
 
-## Default Admin Account
+- [ ] Use HTTPS and secure hosting for both frontend and API.
+- [ ] Set a unique JWT secret and strong administrator credentials.
+- [ ] Restrict CORS to production frontend origins.
+- [ ] Use managed object storage for uploads on ephemeral/multi-instance hosts.
+- [ ] Configure shared rate limiting if more than one API instance is used.
+- [ ] Configure scheduled MySQL backups and test restoration.
+- [ ] Add SMTP-based verification and password reset before relying on account email addresses.
+- [ ] Run MySQL integration and browser end-to-end tests with production-like data.
+- [ ] Add centralized logs, uptime monitoring and error reporting.
+- [ ] Review privacy, retention and moderation policies.
 
-| Username | Password |
-|---|---|
-| admin | Admin@123 |
-
-Change this password after the first login. Create Editor, Author and Contributor accounts from **Dashboard > Manage Users**. Public registration always creates a Subscriber.
-
-## Database Tables
-
-`roles`, `users`, `categories`, `posts`, `comments`, `notifications`, `settings`
-
-Relationships:
-
-- One Role has many Users
-- One User has many Posts, Comments and Notifications
-- One Category has many Posts
-- One Post has many Comments
-
-## API Summary
-
-| Area | Endpoints |
-|---|---|
-| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
-| Users (Admin) | `GET/POST /api/users`, `PUT /api/users/:id/role`, `PUT /api/users/:id/block`, `DELETE /api/users/:id` |
-| Profile | `PUT /api/users/profile`, `PUT /api/users/password` |
-| Posts | `GET /api/posts`, `GET /api/posts/mine`, `GET /api/posts/manage/all`, `GET/PUT/DELETE /api/posts/:id`, `POST /api/posts`, `PATCH /api/posts/:id/review` |
-| Comments | `GET/POST /api/comments/post/:postId`, `GET /api/comments/mine`, `DELETE /api/comments/:id` |
-| Categories | `GET/POST /api/categories`, `PUT/DELETE /api/categories/:id` |
-| Notifications | `GET /api/notifications`, `GET /unread-count`, `PUT /read-all`, `PUT /:id/read` |
-| Settings | `GET /api/settings`, `PUT /api/settings` (Admin) |
-| Reports | `GET /api/reports` (Admin) |
-| AI | `POST /api/ai/grammar`, `POST /api/ai/suggest` |
-
-## Workflow
-
-1. A Contributor or Author writes a post and clicks **Submit for Review**.
-2. The Editor receives a notification and opens the **Review Queue**.
-3. The Editor edits, approves, rejects (with a reason) or publishes the post.
-4. The author is notified of the result.
-5. Published posts appear on the home page, and readers can comment.
-
-## Troubleshooting
-
-| Problem | Solution |
-|---|---|
-| `ECONNREFUSED` or `Access denied` | Start MAMP and check the port and password in `server/.env` |
-| `Invalid package config` | `package.json` is empty or invalid JSON; fix it and run `npm install` |
-| Network Error on login | The backend is not running |
-| Blank page | Press F12 and read the Console error |
-
-## Author
-
-Tewachew Melaku, Injibara University

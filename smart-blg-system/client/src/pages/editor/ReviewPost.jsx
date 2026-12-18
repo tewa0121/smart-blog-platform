@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../../api/axios';
 import Loader from '../../components/common/Loader';
+import MarkdownContent from '../../components/posts/MarkdownContent';
 import { errMsg, formatDate, imgUrl, statusColor } from '../../utils/helpers';
 
 export default function ReviewPost() {
@@ -36,7 +37,7 @@ export default function ReviewPost() {
         <p className="mt-1 text-sm text-gray-500">
           By {post.author} • {formatDate(post.created_at)} {post.category_name && `• ${post.category_name}`}
         </p>
-        <div className="mt-4 whitespace-pre-wrap leading-7">{post.content}</div>
+        <MarkdownContent content={post.content} className="mt-5" />
       </article>
 
       <div className="card h-fit space-y-3 p-4">

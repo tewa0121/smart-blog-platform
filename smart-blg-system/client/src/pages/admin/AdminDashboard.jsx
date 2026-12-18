@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import useAuth from '../../hooks/useAuth';
 import StatCard from '../../components/common/StatCard';
+import ErrorNotice from '../../components/common/ErrorNotice';
 
 const icon = { user: '👤', post: '📝', comment: '💬' };
 
@@ -17,8 +18,9 @@ function timeAgo(date) {
 export default function AdminDashboard() {
   const { user } = useAuth();
   const [report, setReport] = useState(null);
-
-  useEffect(() => { api.get('/reports').then((r) => setReport(r.data)); }, []);
+  const [error, setError] = useState('');
+  const load = () => { setError(''); api.get('/reports').then((r) => setReport(r.data)).catch((e) => setError(e?.response?.data?.message || 'Could not load system reports.')); };
+  useEffect(() => { load(); }, []);
   const pending = report?.postsByStatus.find((s) => s.status === 'Pending')?.count || 0;
 
   return (
@@ -33,6 +35,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      <ErrorNotice message={error} onRetry={load} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Users" value={report?.totals.users ?? '…'} />
         <StatCard label="Posts" value={report?.totals.posts ?? '…'} color="text-green-600" />

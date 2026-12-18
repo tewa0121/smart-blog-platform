@@ -47,7 +47,7 @@ export default function Profile() {
       <form onSubmit={savePassword} className="card space-y-3 p-5">
         <h2 className="font-semibold">Change password</h2>
         <input className="input" type="password" placeholder="Current password" value={pw.current_password} onChange={(e) => setPw({ ...pw, current_password: e.target.value })} required />
-        <input className="input" type="password" placeholder="New password (min 6)" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} required />
+        <input className="input" type="password" minLength={10} autoComplete="new-password" placeholder="New password (min 10)" value={pw.new_password} onChange={(e) => setPw({ ...pw, new_password: e.target.value })} required />
         <button className="btn-primary">Change password</button>
       </form>
     </div>

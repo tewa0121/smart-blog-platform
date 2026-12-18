@@ -1,1 +1,5 @@
-src/api/axios.js
+.env
+.env.*
+!.env.example
+node_modules/
+dist/

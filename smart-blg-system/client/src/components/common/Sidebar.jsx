@@ -3,32 +3,32 @@ import useAuth from '../../hooks/useAuth';
 
 export const menus = {
   Admin: [
-    ['Dashboard', '/dashboard'], ['Manage Users', '/dashboard/users'], ['Manage Roles', '/dashboard/roles'],
+    ['Dashboard', '/dashboard'], ['Manage Users', '/dashboard/users'], ['Author Applications', '/dashboard/author-applications'], ['Manage Roles', '/dashboard/roles'],
     ['All Posts', '/dashboard/all-posts'], ['Reports', '/dashboard/reports'], ['Settings', '/dashboard/settings'],
-    ['Notifications', '/dashboard/notifications'], ['Profile', '/dashboard/profile'],
+    ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
   ],
   Editor: [
     ['Dashboard', '/dashboard'], ['Review Queue', '/dashboard/review'], ['All Posts', '/dashboard/all-posts'],
-    ['Create Post', '/dashboard/create-post'], ['Notifications', '/dashboard/notifications'], ['Profile', '/dashboard/profile'],
+    ['Create Post', '/dashboard/create-post'], ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
   ],
   Author: [
     ['Dashboard', '/dashboard'], ['Create Post', '/dashboard/create-post'], ['My Posts', '/dashboard/my-posts'],
-    ['Notifications', '/dashboard/notifications'], ['Profile', '/dashboard/profile'],
+    ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
   ],
   Contributor: [
     ['Dashboard', '/dashboard'], ['Submit Post', '/dashboard/create-post'], ['My Drafts', '/dashboard/my-posts'],
-    ['Notifications', '/dashboard/notifications'], ['Profile', '/dashboard/profile'],
+    ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
   ],
   Subscriber: [
-    ['Dashboard', '/dashboard'], ['My Comments', '/dashboard/my-comments'],
-    ['Notifications', '/dashboard/notifications'], ['Profile', '/dashboard/profile'],
+    ['Dashboard', '/dashboard'], ['Become a Writer', '/dashboard/become-author'], ['My Comments', '/dashboard/my-comments'],
+    ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
   ],
 };
 
 const icons = {
   Dashboard: '🏠', 'Manage Users': '👥', 'Manage Roles': '🛡️', 'All Posts': '📚', Reports: '📊',
   Settings: '⚙️', Notifications: '🔔', Profile: '👤', 'Review Queue': '📝', 'Create Post': '✍️',
-  'Submit Post': '✍️', 'My Posts': '📄', 'My Drafts': '🗂️', 'My Comments': '💬',
+  'Submit Post': '✍️', 'My Posts': '📄', 'My Drafts': '🗂️', 'My Comments': '💬', 'Saved Articles': '🔖', 'Become a Writer': '✍️', 'Author Applications': '📨',
 };
 
 export default function Sidebar({ open, onClose }) {
