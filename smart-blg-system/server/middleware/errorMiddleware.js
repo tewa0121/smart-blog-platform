@@ -1,26 +1,25 @@
-exports.notFound = (req, res) =>
-  res.status(404).json({ message: 'The requested resource was not found.' });
+const { isProd, isTest } = require('../config/env');
 
+exports.notFound = (req, res) =>
+  res.status(404).json({ message: `Route not found: ${req.method} ${req.path}` });
+
+// Only messages that were written to be shown (HttpError, body-parser 4xx)
+// reach the client. Database and unexpected errors are logged and replaced
+// by a generic message.
 exports.errorHandler = (err, req, res, next) => {
   if (res.headersSent) return next(err);
-  let status = err.statusCode || err.status || 500;
-  if (err.code === 'LIMIT_FILE_SIZE') status = 413;
-  if (err.code === 'ER_DUP_ENTRY') status = 409;
-  if (err.code === 'ER_NO_REFERENCED_ROW_2') status = 400;
-  if (err.code === 'ER_ROW_IS_REFERENCED_2') status = 409;
-  if (err.type === 'entity.parse.failed') status = 400;
 
-  if (status >= 500) console.error(err);
-  else console.warn(`${req.method} ${req.originalUrl}: ${err.message}`);
+  if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'This item already exists' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON body' });
+  if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Request is too large' });
 
-  const safeMessages = {
-    LIMIT_FILE_SIZE: 'Image is too large. Maximum size is 5 MB.',
-    ER_DUP_ENTRY: 'A record with these details already exists.',
-    ER_NO_REFERENCED_ROW_2: 'The selected related record does not exist.',
-    ER_ROW_IS_REFERENCED_2: 'This record is still in use and cannot be deleted.',
-  };
-  const message = safeMessages[err.code]
-    || (err.type === 'entity.parse.failed' ? 'The request body contains invalid JSON.' : null)
-    || (status < 500 ? err.message : 'An unexpected server error occurred.');
-  res.status(status).json({ message });
+  const status = err.status || err.statusCode;
+  if (status && status < 500 && err.expose !== false) {
+    return res.status(status).json({ message: err.message });
+  }
+
+  if (!isTest) console.error(err);
+  const body = { message: 'Something went wrong on our side. Please try again.' };
+  if (!isProd && !isTest) body.detail = err.message;
+  res.status(500).json(body);
 };
