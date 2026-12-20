@@ -5,6 +5,9 @@ exports.getReport = asyncHandler(async (req, res) => {
   const [[users]] = await pool.query('SELECT COUNT(*) AS total FROM users');
   const [[posts]] = await pool.query('SELECT COUNT(*) AS total FROM posts');
   const [[comments]] = await pool.query('SELECT COUNT(*) AS total FROM comments');
+  const [[likes]] = await pool.query('SELECT COUNT(*) AS total FROM post_likes');
+  const [[views]] = await pool.query('SELECT COALESCE(SUM(views), 0) AS total FROM posts');
+  const [[requests]] = await pool.query("SELECT COUNT(*) AS total FROM author_requests WHERE status = 'Pending'");
 
   const [usersByRole] = await pool.query(
     `SELECT r.role_name, COUNT(u.user_id) AS count
@@ -51,7 +54,10 @@ exports.getReport = asyncHandler(async (req, res) => {
     .slice(0, 10);
 
   res.json({
-    totals: { users: users.total, posts: posts.total, comments: comments.total },
+    totals: {
+      users: users.total, posts: posts.total, comments: comments.total,
+      likes: likes.total, views: Number(views.total), pendingAuthorRequests: requests.total,
+    },
     usersByRole,
     postsByStatus,
     postsByCategory,
