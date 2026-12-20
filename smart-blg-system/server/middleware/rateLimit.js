@@ -1,23 +1,27 @@
-// Lightweight process-local limiter. Use a shared store (e.g. Redis) for multi-instance deployments.
-const buckets = new Map();
+const { rateLimit } = require('express-rate-limit');
 
-module.exports = function rateLimit({ windowMs = 15 * 60 * 1000, max = 100, message = 'Too many requests. Please try again later.' } = {}) {
-  return (req, res, next) => {
-    const now = Date.now();
-    const key = `${req.ip || req.socket.remoteAddress}:${req.baseUrl}${req.path}`;
-    let bucket = buckets.get(key);
-    if (!bucket || bucket.resetAt <= now) bucket = { count: 0, resetAt: now + windowMs };
-    bucket.count += 1;
-    buckets.set(key, bucket);
-    res.setHeader('RateLimit-Limit', max);
-    res.setHeader('RateLimit-Remaining', Math.max(0, max - bucket.count));
-    res.setHeader('RateLimit-Reset', Math.ceil(bucket.resetAt / 1000));
-    if (bucket.count > max) res.setHeader('Retry-After', Math.max(1, Math.ceil((bucket.resetAt - now) / 1000)));
-    if (bucket.count > max) return res.status(429).json({ message });
-    // Opportunistic cleanup prevents an unbounded map in a long-running process.
-    if (buckets.size > 10000) {
-      for (const [k, v] of buckets) if (v.resetAt <= now) buckets.delete(k);
-    }
-    next();
-  };
-};
+const make = (windowMs, max, message) =>
+  rateLimit({
+    windowMs,
+    limit: max,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { message },
+  });
+
+// Login, register, password reset: slow down guessing attacks.
+exports.authLimiter = make(
+  15 * 60 * 1000,
+  Number(process.env.AUTH_RATE_MAX || 20),
+  'Too many attempts. Please wait a few minutes and try again.'
+);
+
+// Whole API.
+exports.apiLimiter = make(
+  60 * 1000,
+  Number(process.env.API_RATE_MAX || 300),
+  'Too many requests. Please slow down.'
+);
+
+// Writing comments.
+exports.commentLimiter = make(60 * 1000, Number(process.env.COMMENT_RATE_MAX || 10), 'You are commenting too fast. Please wait a moment.');
