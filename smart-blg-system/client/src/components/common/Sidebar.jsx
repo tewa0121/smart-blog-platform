@@ -1,34 +1,33 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import useAuth from '../../hooks/useAuth';
 
+const common = [
+  ['My Feed', '/dashboard/feed'], ['Saved', '/dashboard/bookmarks'], ['Following', '/dashboard/following'],
+  ['Notifications', '/dashboard/notifications'], ['Profile', '/dashboard/profile'],
+];
+
 export const menus = {
   Admin: [
-    ['Dashboard', '/dashboard'], ['Manage Users', '/dashboard/users'], ['Author Applications', '/dashboard/author-applications'], ['Manage Roles', '/dashboard/roles'],
-    ['All Posts', '/dashboard/all-posts'], ['Reports', '/dashboard/reports'], ['Settings', '/dashboard/settings'],
-    ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
+    ['Dashboard', '/dashboard'], ['Manage Users', '/dashboard/users'], ['Writer Requests', '/dashboard/author-requests'],
+    ['Manage Roles', '/dashboard/roles'], ['All Posts', '/dashboard/all-posts'], ['Create Post', '/dashboard/create-post'],
+    ['Reports', '/dashboard/reports'], ['Settings', '/dashboard/settings'], ...common,
   ],
   Editor: [
     ['Dashboard', '/dashboard'], ['Review Queue', '/dashboard/review'], ['All Posts', '/dashboard/all-posts'],
-    ['Create Post', '/dashboard/create-post'], ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
+    ['Create Post', '/dashboard/create-post'], ...common,
   ],
-  Author: [
-    ['Dashboard', '/dashboard'], ['Create Post', '/dashboard/create-post'], ['My Posts', '/dashboard/my-posts'],
-    ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
-  ],
-  Contributor: [
-    ['Dashboard', '/dashboard'], ['Submit Post', '/dashboard/create-post'], ['My Drafts', '/dashboard/my-posts'],
-    ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
-  ],
+  Author: [['Dashboard', '/dashboard'], ['Create Post', '/dashboard/create-post'], ['My Posts', '/dashboard/my-posts'], ...common],
+  Contributor: [['Dashboard', '/dashboard'], ['Submit Post', '/dashboard/create-post'], ['My Drafts', '/dashboard/my-posts'], ...common],
   Subscriber: [
-    ['Dashboard', '/dashboard'], ['Become a Writer', '/dashboard/become-author'], ['My Comments', '/dashboard/my-comments'],
-    ['Notifications', '/dashboard/notifications'], ['Saved Articles', '/dashboard/bookmarks'], ['Profile', '/dashboard/profile'],
+    ['Dashboard', '/dashboard'], ['My Comments', '/dashboard/my-comments'], ['Become a Writer', '/dashboard/become-writer'], ...common,
   ],
 };
 
 const icons = {
   Dashboard: '🏠', 'Manage Users': '👥', 'Manage Roles': '🛡️', 'All Posts': '📚', Reports: '📊',
   Settings: '⚙️', Notifications: '🔔', Profile: '👤', 'Review Queue': '📝', 'Create Post': '✍️',
-  'Submit Post': '✍️', 'My Posts': '📄', 'My Drafts': '🗂️', 'My Comments': '💬', 'Saved Articles': '🔖', 'Become a Writer': '✍️', 'Author Applications': '📨',
+  'Submit Post': '✍️', 'My Posts': '📄', 'My Drafts': '🗂️', 'My Comments': '💬', 'My Feed': '📰',
+  Saved: '🔖', Following: '⭐', 'Writer Requests': '📨', 'Become a Writer': '✍️',
 };
 
 export default function Sidebar({ open, onClose }) {
@@ -62,7 +61,7 @@ export default function Sidebar({ open, onClose }) {
               onClick={onClose}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
-                  isActive ? 'bg-white text-indigo-800 shadow' : 'text-indigo-100 hover:bg-white/10'
+                  isActive ? 'bg-white dark:bg-slate-800 text-indigo-800 dark:text-indigo-200 shadow' : 'text-indigo-100 hover:bg-white/10'
                 }`
               }
             >
