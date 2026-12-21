@@ -1,11 +1,8 @@
 import axios from 'axios';
 
-const apiRoot = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
-const api = axios.create({
-  baseURL: `${apiRoot}/api`,
-  timeout: 20000,
-  headers: { Accept: 'application/json' },
-});
+export const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+
+const api = axios.create({ baseURL: `${API_URL}/api`, timeout: 20000 });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
@@ -13,13 +10,15 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// An expired or revoked token ends the session everywhere in the app.
 api.interceptors.response.use(
-  (response) => response,
+  (r) => r,
   (error) => {
     const url = error.config?.url || '';
-    if ((error.response?.status === 401 || (error.response?.status === 403 && /blocked/i.test(error.response?.data?.message || ''))) && !/\/auth\/(login|register)$/.test(url)) {
+    const isAuthForm = /\/auth\/(login|register|forgot-password|reset-password|verify-email)/.test(url);
+    if (error.response?.status === 401 && localStorage.getItem('token') && !isAuthForm) {
       localStorage.removeItem('token');
-      window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+      window.dispatchEvent(new CustomEvent('auth:expired'));
     }
     return Promise.reject(error);
   }
