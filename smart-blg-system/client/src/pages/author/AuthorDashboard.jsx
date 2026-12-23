@@ -1,40 +1,42 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
+import useApi from '../../hooks/useApi';
 import useAuth from '../../hooks/useAuth';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import StatCard from '../../components/common/StatCard';
-import Loader from '../../components/common/Loader';
-import ErrorNotice from '../../components/common/ErrorNotice';
+import ErrorState from '../../components/common/ErrorState';
+import EmailBanner from '../../components/common/EmailBanner';
 
 export default function AuthorDashboard() {
+  useDocumentTitle('Dashboard');
   const { user } = useAuth();
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const load = useCallback(() => {
-    setError('');
-    return api.get('/posts/mine').then((r) => setPosts(r.data))
-      .catch((e) => setError(e?.response?.data?.message || 'Could not load your posts.'))
-      .finally(() => setLoading(false));
-  }, []);
-  useEffect(() => { load(); }, [load]);
-  const count = (status) => posts.filter((post) => post.status === status).length;
+  const posts = useApi(() => api.get('/posts/mine'), []);
+  const list = posts.data || [];
+  const count = (s) => list.filter((p) => p.status === s).length;
+  const views = list.reduce((n, p) => n + p.views, 0);
+  const likes = list.reduce((n, p) => n + p.like_count, 0);
 
   return (
     <div className="space-y-6">
+      <EmailBanner />
       <div className="card p-6">
         <h1 className="text-2xl font-bold">Welcome, {user.full_name} 👋</h1>
-        <p className="mt-1 text-gray-600 dark:text-slate-300">Role: {user.role}</p>
-        <Link to="/dashboard/create-post" className="btn-primary mt-4">{user.role === 'Contributor' ? 'Submit a Post' : 'Create Post'}</Link>
+        <p className="muted mt-1">Role: {user.role}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link to="/dashboard/create-post" className="btn-primary">{user.role === 'Contributor' ? 'Submit a Post' : 'Create Post'}</Link>
+          <Link to={`/authors/${user.user_id}`} className="btn-outline">My public page</Link>
+        </div>
       </div>
-      <ErrorNotice message={error} onRetry={load} />
-      {loading ? <Loader /> : <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Drafts" value={count('Draft')} color="text-gray-700" />
-        <StatCard label="Pending review" value={count('Pending')} color="text-yellow-600" />
-        <StatCard label="Rejected" value={count('Rejected')} color="text-red-600" />
-        <StatCard label="Published" value={count('Published')} color="text-green-600" />
-      </div>}
+      {posts.error ? <ErrorState message={posts.error} onRetry={posts.reload} /> : (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <StatCard label="Drafts" value={count('Draft')} color="text-gray-700 dark:text-slate-200" />
+          <StatCard label="Pending review" value={count('Pending')} color="text-yellow-600 dark:text-yellow-400" />
+          <StatCard label="Rejected" value={count('Rejected')} color="text-red-600" />
+          <StatCard label="Published" value={count('Published')} color="text-green-600 dark:text-green-400" />
+          <StatCard label="Total views" value={views} color="text-blue-600 dark:text-blue-400" />
+          <StatCard label="Total likes" value={likes} color="text-rose-600" />
+        </div>
+      )}
     </div>
   );
 }
