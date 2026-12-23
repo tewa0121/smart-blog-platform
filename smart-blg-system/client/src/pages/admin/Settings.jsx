@@ -43,12 +43,12 @@ export default function Settings() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">System Settings</h1>
-      {error && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded bg-red-50 dark:bg-red-500/15 p-2 text-sm text-red-700 dark:text-red-200">{error}</p>}
 
       <div className="card flex items-center justify-between p-4">
         <div>
           <h2 className="font-semibold">Allow comments</h2>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-gray-600 dark:text-slate-300">
             When off, readers cannot post new comments. Existing comments stay visible.
           </p>
         </div>
@@ -69,10 +69,10 @@ export default function Settings() {
             <div key={c.category_id} className="flex items-center justify-between p-3">
               <div>
                 <span className="font-medium">{c.category_name}</span>
-                <span className="ml-2 text-xs text-gray-500">{c.post_count} published</span>
+                <span className="ml-2 text-xs text-gray-500 dark:text-slate-400">{c.post_count} published</span>
               </div>
               <div className="flex gap-3 text-sm">
-                <button onClick={() => rename(c)} className="text-indigo-600 hover:underline">Rename</button>
+                <button onClick={() => rename(c)} className="text-indigo-600 dark:text-indigo-300 hover:underline">Rename</button>
                 <button onClick={() => remove(c)} className="text-red-600 hover:underline">Delete</button>
               </div>
             </div>

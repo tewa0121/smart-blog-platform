@@ -1,47 +1,34 @@
-import { createContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useEffect, useState } from 'react';
 import api from '../api/axios';
+import { useToast } from './ToastContext';
 
 export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
 
   useEffect(() => {
-    const expire = () => setUser(null);
-    const refresh = () => {
-      if (!localStorage.getItem('token')) return;
-      api.get('/auth/me').then((response) => setUser(response.data)).catch((error) => {
-        if ([401, 403].includes(error.response?.status)) {
-          localStorage.removeItem('token');
-          setUser(null);
-        }
-      });
-    };
-    window.addEventListener('auth:unauthorized', expire);
-    window.addEventListener('auth:refresh', refresh);
-    window.addEventListener('focus', refresh);
     const token = localStorage.getItem('token');
-    if (!token) {
-      setLoading(false);
-      return () => { window.removeEventListener('auth:unauthorized', expire); window.removeEventListener('auth:refresh', refresh); window.removeEventListener('focus', refresh); };
-    }
+    if (!token) return setLoading(false);
     api.get('/auth/me')
-      .then((response) => setUser(response.data))
-      .catch((error) => {
-        if ([401, 403].includes(error.response?.status)) {
-          localStorage.removeItem('token');
-          setUser(null);
-        }
-      })
+      .then((res) => setUser(res.data))
+      .catch((e) => { if (e.response?.status === 401 || e.response?.status === 403) localStorage.removeItem('token'); })
       .finally(() => setLoading(false));
-    return () => { window.removeEventListener('auth:unauthorized', expire); window.removeEventListener('auth:refresh', refresh); window.removeEventListener('focus', refresh); };
   }, []);
 
-  const saveSession = ({ token, user: nextUser }) => {
+  // The API said our token is no longer valid
+  useEffect(() => {
+    const expired = () => { setUser(null); toast('Your session ended. Please log in again.', 'error'); };
+    window.addEventListener('auth:expired', expired);
+    return () => window.removeEventListener('auth:expired', expired);
+  }, [toast]);
+
+  const saveSession = ({ token, user }) => {
     localStorage.setItem('token', token);
-    setUser(nextUser);
-    return nextUser;
+    setUser(user);
+    return user;
   };
 
   const login = async (identifier, password) =>
@@ -54,8 +41,10 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  const refresh = useCallback(async () => setUser((await api.get('/auth/me')).data), []);
+
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, setUser, loading, login, register, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

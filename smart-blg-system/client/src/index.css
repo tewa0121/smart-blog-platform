@@ -2,53 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer components {
-  .btn { @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
-  .btn-primary { @apply btn bg-indigo-600 text-white hover:bg-indigo-700; }
-  .btn-outline { @apply btn border border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700; }
-  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
-  .input { @apply w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-400; }
-  .card { @apply rounded-xl bg-white shadow-sm border border-gray-100 dark:bg-slate-800 dark:border-slate-700; }
+@layer base {
+  html { scroll-behavior: smooth; }
+  :focus-visible { @apply outline-none ring-2 ring-indigo-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900; }
+  ::selection { @apply bg-indigo-200 text-indigo-900; }
+  /* one rule gives every default border its dark colour */
+  .dark *, .dark ::before, .dark ::after { border-color: theme('colors.slate.700'); }
 }
 
-/* ---------- Dark mode overrides ---------- */
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400; }
+  .btn-outline { @apply btn border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 dark:border-slate-600 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-700; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .btn-ghost { @apply btn text-gray-600 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-700; }
+  .input { @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-400; }
+  .card { @apply rounded-xl border border-gray-100 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800; }
+  .chip { @apply inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200; }
+  .muted { @apply text-gray-500 dark:text-slate-400; }
+  .alert-error { @apply rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/15 dark:text-red-200; }
+  .alert-ok { @apply rounded-lg bg-green-50 p-3 text-sm text-green-700 dark:bg-green-500/15 dark:text-green-200; }
+  .alert-warn { @apply rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-100; }
+}
+
 .dark { color-scheme: dark; }
-.dark body { background-color: #0f172a; color: #e2e8f0; }
 
-/* surfaces */
-.dark .bg-white { background-color: #1e293b; }
-.dark .bg-gray-50 { background-color: #0f172a; }
-.dark .bg-gray-100 { background-color: #334155; }
-.dark .hover\:bg-gray-100:hover { background-color: #334155; }
-.dark .hover\:bg-indigo-50:hover { background-color: #312e81; }
+/* Article text: Amharic and English read well at the same size */
+.prose { --tw-prose-body: theme(colors.gray.800); }
+.prose img { @apply mx-auto rounded-lg; }
+.prose :where(a):not(:where([class~='not-prose'] *)) { @apply text-indigo-600 dark:text-indigo-300; }
+.prose :where(pre):not(:where([class~='not-prose'] *)) { @apply text-sm; }
 
-/* text */
-.dark .text-gray-900, .dark .text-gray-800, .dark .text-gray-700 { color: #e2e8f0; }
-.dark .text-gray-600 { color: #cbd5e1; }
-.dark .text-gray-500, .dark .text-gray-400 { color: #94a3b8; }
-
-/* borders */
-.dark .border, .dark .border-t, .dark .border-b,
-.dark .border-gray-100, .dark .border-gray-300 { border-color: #334155; }
-.dark .divide-y > * + * { border-color: #334155; }
-.dark hr { border-color: #334155; }
-
-/* colored badges and alerts */
-.dark .bg-indigo-50 { background-color: #1e1b4b; }
-.dark .bg-indigo-100 { background-color: #312e81; }
-.dark .text-indigo-700, .dark .text-indigo-800 { color: #c7d2fe; }
-.dark .text-indigo-600 { color: #a5b4fc; }
-.dark .bg-green-50, .dark .bg-green-100 { background-color: #14532d; }
-.dark .text-green-700, .dark .text-green-800 { color: #bbf7d0; }
-.dark .bg-red-50, .dark .bg-red-100 { background-color: #7f1d1d; }
-.dark .text-red-700, .dark .text-red-800 { color: #fecaca; }
-.dark .bg-yellow-50, .dark .bg-yellow-100 { background-color: #713f12; }
-.dark .text-yellow-700, .dark .text-yellow-800 { color: #fef08a; }
-.dark .bg-blue-100 { background-color: #1e3a8a; }
-.dark .text-blue-800 { color: #bfdbfe; }
-.dark .bg-indigo-50.border-indigo-300, .dark .border-indigo-300 { border-color: #4f46e5; }
-
-/* landing and auth gradients */
-.dark .from-indigo-50 { --tw-gradient-from: #1e1b4b; }
-.dark .via-white { --tw-gradient-stops: var(--tw-gradient-from), #0f172a, var(--tw-gradient-to, rgb(15 23 42 / 0)); }
-.dark .to-indigo-100 { --tw-gradient-to: #312e81; }
+@media print {
+  nav, aside, header, footer, .no-print { display: none !important; }
+  body { background: white !important; color: black !important; }
+}

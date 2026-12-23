@@ -1,43 +1,38 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
+import useApi from '../../hooks/useApi';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import Loader from '../../components/common/Loader';
-import ErrorNotice from '../../components/common/ErrorNotice';
-import { formatDate } from '../../utils/helpers';
+import ErrorState from '../../components/common/ErrorState';
+import EmptyState from '../../components/common/EmptyState';
+import { useToast } from '../../context/ToastContext';
+import { errMsg, formatDate } from '../../utils/helpers';
 
 export default function MyComments() {
-  const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const load = useCallback(() => {
-    setError('');
-    return api.get('/comments/mine').then((r) => setComments(r.data))
-      .catch((e) => setError(e?.response?.data?.message || 'Could not load your comments.'))
-      .finally(() => setLoading(false));
-  }, []);
-  useEffect(() => { load(); }, [load]);
+  useDocumentTitle('My comments');
+  const { toast } = useToast();
+  const list = useApi(() => api.get('/comments/mine'), []);
 
   const remove = async (id) => {
-    if (!window.confirm('Delete this comment?')) return;
-    try { await api.delete(`/comments/${id}`); await load(); }
-    catch (e) { setError(e?.response?.data?.message || 'Could not delete this comment.'); }
+    if (!confirm('Delete this comment?')) return;
+    try { await api.delete(`/comments/${id}`); list.reload(); } catch (e) { toast(errMsg(e), 'error'); }
   };
 
-  if (loading) return <Loader />;
+  if (list.error) return <ErrorState message={list.error} onRetry={list.reload} />;
+  if (!list.data) return <Loader />;
+
   return (
     <div>
       <h1 className="mb-4 text-2xl font-bold">My Comments</h1>
-      <ErrorNotice message={error} onRetry={load} />
-      {!comments.length && <p className="card p-6 text-center text-gray-500">You have not commented yet.</p>}
+      {list.data.length === 0 && <EmptyState icon="💬" title="You have not commented yet" action={{ to: '/home', label: 'Find something to read' }} />}
       <div className="space-y-3">
-        {comments.map((comment) => (
-          <div key={comment.comment_id} className="card p-4">
-            <Link to={`/posts/${comment.post_id}`} className="font-medium text-indigo-600 hover:underline">{comment.post_title}</Link>
-            <p className="mt-1 whitespace-pre-wrap text-sm text-gray-700 dark:text-slate-200">{comment.comment_text}</p>
-            <div className="mt-2 flex justify-between text-xs text-gray-500">
-              <span>{formatDate(comment.created_at)}</span>
-              <button type="button" onClick={() => remove(comment.comment_id)} className="text-red-600 hover:underline">Delete</button>
+        {list.data.map((c) => (
+          <div key={c.comment_id} className="card p-4">
+            <Link to={`/posts/${c.post_id}`} className="font-medium text-indigo-600 hover:underline dark:text-indigo-300">{c.post_title}</Link>
+            <p className="mt-1 whitespace-pre-wrap text-sm">{c.comment_text}</p>
+            <div className="muted mt-2 flex justify-between text-xs">
+              <span>{formatDate(c.created_at)}</span>
+              <button onClick={() => remove(c.comment_id)} className="text-red-600 hover:underline">Delete</button>
             </div>
           </div>
         ))}

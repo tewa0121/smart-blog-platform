@@ -3,7 +3,6 @@ import api from '../../api/axios';
 import useAuth from '../../hooks/useAuth';
 import Loader from '../../components/common/Loader';
 import { errMsg, formatDate } from '../../utils/helpers';
-import ErrorNotice from '../../components/common/ErrorNotice';
 
 const empty = { full_name: '', username: '', email: '', password: '', role_id: '' };
 
@@ -16,10 +15,11 @@ export default function ManageUsers() {
   const [show, setShow] = useState(false);
   const [form, setForm] = useState(empty);
   const [msg, setMsg] = useState({ type: '', text: '' });
-  const [loadError, setLoadError] = useState('');
 
   const load = useCallback(
-    () => { setLoadError(''); return api.get('/users', { params: { search } }).then((r) => setUsers(r.data)).catch((e) => setLoadError(errMsg(e))).finally(() => setLoading(false)); },
+    () => api.get('/users', { params: { search } }).then((r) => setUsers(r.data))
+      .catch((e) => setMsg({ type: 'err', text: errMsg(e) }))
+      .finally(() => setLoading(false)),
     [search]
   );
   useEffect(() => { load(); }, [load]);
@@ -60,9 +60,8 @@ export default function ManageUsers() {
         </div>
       </div>
 
-      <ErrorNotice message={loadError} onRetry={load} />
       {msg.text && (
-        <p className={`mb-4 rounded p-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{msg.text}</p>
+        <p className={`mb-4 rounded p-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 dark:bg-green-500/15 text-green-700 dark:text-green-200' : 'bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-200'}`}>{msg.text}</p>
       )}
 
       {show && (
@@ -70,7 +69,7 @@ export default function ManageUsers() {
           <input className="input" placeholder="Full name" value={form.full_name} onChange={set('full_name')} required />
           <input className="input" placeholder="Username" value={form.username} onChange={set('username')} required />
           <input className="input" type="email" placeholder="Email" value={form.email} onChange={set('email')} required />
-          <input className="input" type="password" minLength={10} autoComplete="new-password" placeholder="Password (min 10)" value={form.password} onChange={set('password')} required />
+          <input className="input" type="password" placeholder="Password (min 8 characters)" value={form.password} onChange={set('password')} required />
           <select className="input" value={form.role_id} onChange={set('role_id')}>
             {roles.map((r) => <option key={r.role_id} value={r.role_id}>{r.role_name}</option>)}
           </select>
@@ -81,7 +80,7 @@ export default function ManageUsers() {
       {loading ? <Loader /> : (
         <div className="card overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+            <thead className="bg-gray-50 dark:bg-slate-900 text-xs uppercase text-gray-500 dark:text-slate-400">
               <tr>
                 <th className="p-3">User</th><th className="p-3">Role</th><th className="p-3">Status</th>
                 <th className="p-3">Joined</th><th className="p-3">Actions</th>
@@ -94,7 +93,7 @@ export default function ManageUsers() {
                   <tr key={u.user_id} className="border-t">
                     <td className="p-3">
                       <p className="font-medium">{u.full_name}</p>
-                      <p className="text-xs text-gray-500">@{u.username} • {u.email}</p>
+                      <p className="text-xs text-gray-500 dark:text-slate-400">@{u.username} • {u.email}</p>
                     </td>
                     <td className="p-3">
                       <select className="input w-36" value={u.role_id} disabled={self}
@@ -103,13 +102,13 @@ export default function ManageUsers() {
                       </select>
                     </td>
                     <td className="p-3">
-                      <span className={`rounded px-2 py-0.5 text-xs ${u.is_blocked ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+                      <span className={`rounded px-2 py-0.5 text-xs ${u.is_blocked ? 'bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-200' : 'bg-green-100 text-green-700 dark:text-green-200'}`}>
                         {u.is_blocked ? 'Blocked' : 'Active'}
                       </span>
                     </td>
                     <td className="p-3 whitespace-nowrap">{formatDate(u.created_at)}</td>
                     <td className="p-3">
-                      {self ? <span className="text-xs text-gray-400">You</span> : (
+                      {self ? <span className="text-xs text-gray-400 dark:text-slate-500">You</span> : (
                         <div className="flex gap-3">
                           <button className="text-yellow-700 hover:underline"
                             onClick={() => run(() => api.put(`/users/${u.user_id}/block`), u.is_blocked ? 'User unblocked' : 'User blocked')}>
