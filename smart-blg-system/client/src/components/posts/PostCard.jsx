@@ -1,27 +1,47 @@
 import { Link } from 'react-router-dom';
-import { formatDate, imgUrl } from '../../utils/helpers';
+import { imgUrl, postDate } from '../../utils/helpers';
 
-const plainText = (value = '') => value.replace(/!?(\[[^\]]*\])\([^)]*\)/g, '$1').replace(/[#>*_`~-]/g, '').replace(/\s+/g, ' ').trim();
-const readingTime = (post) => Math.max(1, Math.ceil(((Number(post.content_length) || plainText(post.content).length) / 5) / 200));
+const gradients = [
+  'from-indigo-500 to-purple-500', 'from-sky-500 to-indigo-500', 'from-emerald-500 to-teal-500',
+  'from-rose-500 to-orange-400', 'from-amber-500 to-pink-500',
+];
+
+export function Cover({ post, className = 'h-44' }) {
+  if (post.image) return <img src={imgUrl(post.image)} alt="" loading="lazy" className={`${className} w-full object-cover`} />;
+  const g = gradients[post.post_id % gradients.length];
+  return (
+    <div className={`${className} flex items-center justify-center bg-gradient-to-br ${g} px-6 text-center text-lg font-semibold text-white/90`} aria-hidden="true">
+      <span className="line-clamp-3">{post.category_name || 'Smart Blog'}</span>
+    </div>
+  );
+}
 
 export default function PostCard({ post }) {
   return (
-    <article className="card overflow-hidden">
-      {post.image ? (
-        <img src={imgUrl(post.image)} alt={post.title} className="h-44 w-full object-cover" />
-      ) : (
-        <div className="flex h-44 items-center justify-center bg-indigo-50 text-4xl">📝</div>
-      )}
-      <div className="p-4">
-        {post.category_name && (
-          <Link to={`/home?category=${post.category_id}`} className="inline-flex rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-200">{post.category_name}</Link>
-        )}
-        <h3 className="mt-2 text-lg font-semibold">
-          <Link to={`/posts/${post.post_id}`} className="hover:text-indigo-600">{post.title}</Link>
+    <article className="card flex flex-col overflow-hidden transition hover:shadow-md">
+      <Link to={`/posts/${post.post_id}`} tabIndex={-1} aria-hidden="true"><Cover post={post} /></Link>
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {post.category_name && (
+            <Link to={`/home?category=${post.category_id}`} className="chip hover:bg-indigo-100">{post.category_name}</Link>
+          )}
+          <span className="muted text-xs">{post.reading_time} min read</span>
+        </div>
+        <h3 className="mt-2 text-lg font-semibold leading-snug">
+          <Link to={`/posts/${post.post_id}`} className="hover:text-indigo-600 dark:hover:text-indigo-300">{post.title}</Link>
         </h3>
-        <p className="mt-1 line-clamp-3 text-sm leading-6 text-gray-600 dark:text-slate-300">{plainText(post.content)}</p>
-        <p className="mt-3 text-xs text-gray-500">
-          By {post.author_username ? <Link to={`/authors/${post.author_username}`} className="font-medium text-indigo-600 hover:underline">{post.author}</Link> : post.author} • {formatDate(post.published_at || post.created_at)} • {readingTime(post)} min read • ♥ {post.like_count || 0} • 💬 {post.comment_count || 0}
+        <p className="muted mt-1 line-clamp-3 flex-1 text-sm">{post.excerpt}</p>
+        {post.tags?.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {post.tags.slice(0, 3).map((t) => (
+              <Link key={t.slug} to={`/home?tag=${t.slug}`} className="muted text-xs hover:text-indigo-600">#{t.tag_name}</Link>
+            ))}
+          </div>
+        )}
+        <p className="muted mt-3 flex flex-wrap items-center gap-x-2 text-xs">
+          <Link to={`/authors/${post.user_id}`} className="font-medium text-gray-700 hover:underline dark:text-slate-200">{post.author}</Link>
+          <span>• {postDate(post)}</span>
+          <span className="ml-auto">♥ {post.like_count} · 💬 {post.comment_count}</span>
         </p>
       </div>
     </article>
